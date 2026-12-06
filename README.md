@@ -93,9 +93,20 @@ Se abre en http://localhost:8501. Se ejecuta desde la *raíz* del repositorio.
 
 ## Reproducir el modelo
 
-1. Abrir notebooks/LeadSales_Modelado_Evaluacion_Equipo5.ipynb (Colab o Jupyter) con los CSV del paquete de datos.
-2. Ejecutar todo: exporta data/bi_*.csv, data/features_corte_*.csv y models/modelo_churn.joblib.
-3. Reemplazar esos archivos en el repositorio y reiniciar la app.
+Hay dos notebooks de modelado:
+
+| Notebook | Cuándo usarlo |
+|---|---|
+| `LeadSales_Modelado_Evaluacion_Equipo5.ipynb` | Versión de la entrega. Tiene los cortes y fechas fijos, así que solo funciona con el paquete de datos actual (corte 31-oct-2026). |
+| `LeadSales_Modelado_Generico_Equipo5.ipynb` | Mismo modelado, sin fechas escritas a mano: el corte a puntuar es el último mes del panel, los cortes de entrenamiento y prueba salen de ahí y los archivos de salida llevan la fecha del corte en el nombre. Sirve para correr con datos de otros meses con el mismo esquema de columnas. |
+
+Pasos:
+
+1. Abrir el notebook (Colab o Jupyter) con los CSV del paquete de datos.
+2. Ejecutar todo: exporta `bi_scores_corte_*.csv`, `bi_metricas_modelo.csv`, `bi_sensibilidad_capacidad.csv`, `features_corte_*.csv` y `models/modelo_churn.joblib`.
+3. Copiar los CSV a `data/` y el modelo a `models/`, y reiniciar la app.
+
+Límites de la versión genérica: necesita el mismo esquema de columnas y al menos 7 meses de panel, y `MASS_DAYS` (días de una desconexión masiva propia del paquete original) debe revisarse con otros datos. Se probó con el paquete actual, donde reproduce las mismas cifras que el original, pero no con otro corte.
 
 ## Actualizar datos desde el tablero
 
