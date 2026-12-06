@@ -49,7 +49,6 @@ LeadSales pierde cuentas (workspaces) cada mes y su equipo de Customer Success s
 
 ## Estructura del repositorio
 
-
 ├── README.md
 ├── requirements.txt
 ├── .streamlit/config.toml     tema del tablero
