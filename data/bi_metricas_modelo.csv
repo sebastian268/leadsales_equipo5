@@ -1,0 +1,13 @@
+modelo,metrica,valor,ic95_inf,ic95_sup,muestra
+LR baseline HO5,PR-AUC,0.12550,0.10053,0.15949,prueba ago-sep 2026
+LR baseline HO5,ROC-AUC,0.62299,0.58925,0.65783,prueba ago-sep 2026
+LR baseline HO5,Brier,0.05856,0.05364,0.06391,prueba ago-sep 2026
+LR baseline HO5,Precision@K,0.14880,0.11692,0.18247,prueba ago-sep 2026
+LR baseline HO5,Recall@K,0.23448,0.18980,0.28552,prueba ago-sep 2026
+LR baseline HO5,Lift@K,2.33559,1.85453,2.82744,prueba ago-sep 2026
+Gradient Boosting,PR-AUC,0.22115,0.17931,0.26235,prueba ago-sep 2026
+Gradient Boosting,ROC-AUC,0.78031,0.75505,0.80636,prueba ago-sep 2026
+Gradient Boosting,Brier,0.05466,0.05004,0.05978,prueba ago-sep 2026
+Gradient Boosting,Precision@K,0.22757,0.18329,0.26875,prueba ago-sep 2026
+Gradient Boosting,Recall@K,0.35862,0.30175,0.40672,prueba ago-sep 2026
+Gradient Boosting,Lift@K,3.57208,3.06863,4.13544,prueba ago-sep 2026
