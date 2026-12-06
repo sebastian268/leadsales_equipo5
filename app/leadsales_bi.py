@@ -40,7 +40,7 @@ def cargar(carpeta):
     d = {
         "perfil": pd.read_csv(carpeta / "perfil_cuentas.csv", parse_dates=["fecha_inicio", "fecha_baja"]),
         "panel": pd.read_csv(carpeta / "panel_mensual.csv"),
-        "scores": pd.read_csv(carpeta / "bi_scores_corte_2026-10-31.csv"),
+        "scores": pd.read_csv(sorted(carpeta.glob("bi_scores_corte_*.csv"))[-1]),
         "metricas": pd.read_csv(carpeta / "bi_metricas_modelo.csv"),
         "sens": pd.read_csv(carpeta / "bi_sensibilidad_capacidad.csv"),
         "import": pd.read_csv(carpeta / "bi_importancia_variables.csv"),
