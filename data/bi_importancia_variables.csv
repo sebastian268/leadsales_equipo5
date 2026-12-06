@@ -1,0 +1,16 @@
+variable,importancia_pr_auc,sd
+ch_whatsapp_web_on,0.0388,0.0039
+mora_t,0.0246,0.0083
+age_days,0.0245,0.0048
+n_workspaces_cliente,0.014,0.0038
+delta_pp,0.0127,0.0033
+trend_msgs_3m,0.0112,0.0014
+share_act_prom3m,0.0055,0.0028
+share_act,0.0041,0.0056
+n_eventos_mora_t,0.0031,0.0012
+mora_meses_3m,0.0023,0.0024
+trend_msgs_1m,0.0021,0.0011
+log_tickets_t,0.002,0.0011
+fa_n_facturas_60d,0.0015,0.0025
+log_mrr,0.0013,0.0006
+tickets_3m,0.0012,0.0007
