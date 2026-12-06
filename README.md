@@ -49,6 +49,7 @@ LeadSales pierde cuentas (workspaces) cada mes y su equipo de Customer Success s
 
 ## Estructura del repositorio
 
+```
 ├── README.md
 ├── requirements.txt
 ├── .streamlit/config.toml     tema del tablero
@@ -65,7 +66,7 @@ LeadSales pierde cuentas (workspaces) cada mes y su equipo de Customer Success s
 │   ├── LeadSales_Modelado_Evaluacion_Equipo5.ipynb      entrena, evalúa y exporta el modelo
 │   └── LeadSales_Evidencia5_Visualizaciones_Equipo5.ipynb  EDA y visualizaciones con Plotly
 └── docs/                      diccionario de datos, guion de exposición, análisis
-
+```
 
 ## Instalación y ejecución
 
