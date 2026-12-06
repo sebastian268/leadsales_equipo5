@@ -69,7 +69,7 @@ LeadSales pierde cuentas (workspaces) cada mes y su equipo de Customer Success s
 └── docs/                      diccionario de datos
 ```
 
-## Instalación y ejecución
+## Instalación y ejecución (solo en ambiente de prueba)
 
 bash
 git clone <url-del-repositorio>
