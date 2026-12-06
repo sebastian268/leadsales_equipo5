@@ -64,6 +64,7 @@ LeadSales pierde cuentas (workspaces) cada mes y su equipo de Customer Success s
 ├── models/modelo_churn.joblib modelo serializado (la app lo carga; no reentrena)
 ├── notebooks/
 │   ├── LeadSales_Modelado_Evaluacion_Equipo5.ipynb      entrena, evalúa y exporta el modelo
+│   ├── LeadSales_Modelado_Generico_Equipo5.ipynb        mismo modelado, sin fechas fijas (corre con otros datos)
 │   └── LeadSales_Evidencia5_Visualizaciones_Equipo5.ipynb  EDA y visualizaciones con Plotly
 └── docs/                      diccionario de datos
 ```
