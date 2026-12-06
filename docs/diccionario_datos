@@ -1,0 +1,180 @@
+# Diccionario de datos — versión 3
+
+Este documento sólo describe *lo nuevo o lo que cambió* respecto a la v2. Las columnas que no aparecen aquí significan lo mismo que en el DICCIONARIO.md de la v2.
+
+Reglas de lectura:
+- Vacío significa *dato ausente*, nunca cero.
+- Las fechas con _utc están en UTC.
+- Todas las tablas se unen por account_id (WS-xxxxx).
+
+---
+
+## perfil_cuentas.csv — 3,526 filas (cambia; las mismas cuentas de la v2)
+
+| Campo | Qué cambia o qué es |
+|---|---|
+| estado | activa o baja, *al 31-oct-2026* |
+| fecha_baja | Día de la baja. Las 1,091 bajas de la v2 conservan su fecha |
+| precision_fecha_baja | Agrega billing_exact (fecha del sistema de cobro, cuando ChartMogul no registró la baja) y chartmogul_mrr_a_cero (el MRR cayó a 0 sin un evento de baja). La baja es a nivel cliente, como en la v2 |
+| antiguedad_dias | Activas: hasta el 31-oct. Bajas de la v2: igual que antes |
+| plan, segmento | Plan al 31-oct, o justo antes de la baja |
+| mrr_usd | *Nuevo cálculo.* MRR de ChartMogul en el último movimiento antes del 31-oct (activas) o antes de la baja (bajas), en USD y al tipo de cambio de ese momento. Si el cliente paga varios workspaces, es el MRR de las suscripciones de *este* workspace (puede ser 0 si el cliente paga por otro de sus workspaces). Si ChartMogul no tiene el dato, sale de la factura de Stripe |
+| usuarios_*, n_*, *_conectado, leadbot_activo, es_coex, industria, pais | Activas: foto del 31-oct. Bajas nuevas de la v3 (las 376 que la v2 tenía como activas): n_*, es_coex, industria y pais son la foto previa a la baja cuando existe (en 30 de ellas los n_* vienen vacíos); usuarios_*, *_conectado y leadbot_activo van **vacíos en las bajas*, como en la v2, salvo 87 bajas de la v2 que ya los traían llenos. 60 de esas 87 están entre las 100 que regresaron (volvio_antes_del_corte), así que tener estos campos llenos casi delata el regreso: **no los usen como predictor de regreso*. *_conectado es el canal *elegido* por la cuenta; no es lo mismo que «página ligada» en historial_canales_eventos.csv |
+| moneda_plan (nueva) | MXN, USD o mixta: moneda en que paga. En MXN, mrr_usd se mueve con el tipo de cambio. Vacío en 11 cuentas en las que no se pudo determinar |
+| mrr_perdido_usd (nueva) | Bajas: MRR que la baja restó ese día. Vacío si no hubo movimiento de baja. En clientes con varios workspaces es la pérdida del *cliente completo, repetida en cada uno de sus workspaces: **no lo sumen entre workspaces del mismo cliente*. Está vacío en 66 de las 100 bajas que regresaron, contra 337 de las otras 1,367: tampoco lo usen como predictor de regreso |
+| n_workspaces_del_cliente (nueva) | Cuántos workspaces paga o pagó el mismo cliente de facturación (agencias, franquicias). 1 = cliente de un solo workspace |
+| volvio_antes_del_corte (nueva) | Bajas: si si *este* workspace se reactivó en ChartMogul después de su baja y antes del 31-oct, y volvió a tener MRR; no si no. Vacío en activas. Son 100 cuentas, todas bajas de la v2 (ver CAMBIOS-v3.md §1) |
+| fecha_reactivacion (nueva) | Día de la primera reactivación posterior a la baja (puede ser el mismo día de la baja). Vacío si no regresó. La cuenta sigue contando como baja con su fecha_baja |
+
+## panel_mensual.csv — 23,226 filas (cambia; mismas columnas que la v2)
+
+| Campo | Qué cambia |
+|---|---|
+| mes | 2026-03 a 2026-10. Agosto ya está completo |
+| estado_en_mes | Agrega previo_al_alta: meses antes de que la cuenta empezara a pagar, con MRR 0. *Exclúyanlos de supervivencia.* 23 de esas filas traen en_morosidad = True por cobros fallidos anteriores al primer pago; también se excluyen. Agrega también fuera_tras_baja y reactivada (sólo las 100 cuentas con volvio_antes_del_corte = si): son los meses *posteriores a la baja. reactivada = volvió a pagar ese mes (MRR > 0); fuera_tras_baja = todavía no regresaba o se volvió a ir. En 5 meses fuera_tras_baja aparece MRR de una factura prepagada que seguía cubriendo antes del regreso, y 50 filas fuera_tras_baja (31 cuentas) traen en_morosidad = True (episodios de mora que siguen abiertos en esos meses). meses_desde_inicio es negativo en 5 filas que no son previo_al_alta: las 3 bajas de la v2 con fecha anterior a su alta (WS-00112, WS-03115 y WS-03234: ChartMogul y el sistema de cobro no coinciden) y 2 de sus meses posteriores. **Para supervivencia, corten cada cuenta en su baja_este_mes*; los meses posteriores sirven para estudiar el regreso |
+| mrr_usd | MRR al cierre de ese mes (último movimiento de ChartMogul hasta fin de mes), con las mismas reglas que el perfil. En el mes de la baja es el MRR justo antes de la baja |
+| plan, segmento | Plan vigente al cierre del mes |
+| en_morosidad | En mora al cierre del mes, *reconstruida para todo el periodo*: ya no está sub-registrada antes de julio. Una mora sin pago posterior deja de contar a los 35 días |
+| n_eventos_morosidad, n_recuperaciones_pago | Reconstruidos con la misma regla |
+| n_tickets_soporte | Mar–jul igual que la v2; ago–oct con la misma regla (ticket atado a la cuenta y que pasa la curaduría) |
+| n_reuniones | Mar–jul igual que la v2; ago–oct con la misma fuente |
+
+## facturacion_eventos.csv — 20,364 filas (cambia)
+
+Hay valores nuevos de tipo_evento:
+
+| Valor | Qué pasó |
+|---|---|
+| cancela | De activa a cancelada (antes caía en otro) |
+| cancela_en_prueba | De prueba a cancelada |
+
+Las filas entra_a_morosidad / recupera_el_pago salen de la mora reconstruida desde el 11-dic-2024. Las filas anteriores a esa fecha vienen del registro de transiciones, como en la v2. La mora de cada baja llega hasta su fecha de baja; en las 100 que regresaron, hasta el 31-oct. Se quitaron 104 filas repetidas exactamente igual.
+
+Lo que sigue igual que en la v2: las bajas (baja_tras_morosidad, borrado_tras_cancelar) sólo aparecen desde el *11-jul-2026, y cancela desde el 14-sep-2026 y cancela_en_prueba desde el 17-sep-2026. **No cuenten bajas con este archivo.*
+
+## cancelaciones.csv — 1,098 filas (cambia)
+
+Mismas columnas. Se agregan las respuestas de agosto a octubre.
+
+---
+
+## cobros_partidas.csv — 48,183 filas (nuevo)
+
+Una fila por *partida de factura* de Stripe. Son las facturas creadas del 01-mar al 31-oct-2026, con el estado que tienen hoy.
+
+| Campo | Qué es |
+|---|---|
+| factura_id | Factura seudonimizada (FA-xxxxxx). Una factura tiene varias partidas |
+| fecha_factura, mes | Fecha de creación de la factura (UTC) |
+| estado_factura | paid (pagada), open (pendiente), void (anulada) o uncollectible (incobrable) |
+| moneda | MXN o USD. *Los montos no están convertidos* |
+| concepto | Qué se cobra en la partida. Ver CAMBIOS-v3.md §3 |
+| cantidad | Unidades de la partida (por ejemplo, número de usuarios extra). Se quitaron 15,749 partidas vacías de Stripe (usuarios_extra con monto 0 y sin cantidad); las de monto 0 *con* cantidad se quedan: son usuarios incluidos en el plan. Quedan 21 partidas idénticas repetidas, en 14 facturas. Contándolas, las partidas de 11 de esas facturas suman el subtotal; si se quitan, sólo cuadran 8. *No las dedupliquen* |
+| monto_partida | Importe de la partida, antes de impuestos. Puede ser negativo (crédito por prorrateo) |
+| es_prorrateo | True si es un ajuste por cambio a mitad de periodo |
+| subtotal_factura, descuento_factura, impuesto_factura, total_factura, pagado_factura | Totales de la factura, repetidos en cada partida. *No los sumen por partida*: tomen uno por factura_id |
+
+> Los montos son lo *facturado*, no el MRR: una factura anual cae completa en un mes. Para tendencia de ingreso recurrente usen mrr_usd del panel.
+
+---
+
+## tickets_tiempos.csv — 13,535 filas (nuevo, punto 7)
+
+Una fila por conversación de soporte en Intercom atada a una cuenta del universo, abiertas del 01-mar al 31-oct. Sólo marcas de tiempo: *los tiempos de respuesta y de cierre los calculan ustedes.*
+
+| Campo | Qué es |
+|---|---|
+| ticket_id | Mismo seudónimo que soporte_intercom.json para los tickets de la v2 (ahí está su texto). Los nuevos siguen desde TK-10497 y no traen texto |
+| abierto_utc | Apertura |
+| primera_respuesta_utc | Primera respuesta de quien sea. En ~97% de los tickets es Lisa, el bot de soporte, a los pocos segundos |
+| primera_respuesta_persona_utc | Primera respuesta de una persona del equipo de soporte (sin bots ni mensajes automáticos). Vacío si nunca respondió una persona |
+| cierre_utc | Último cierre. Vacío si seguía abierta o pausada cuando se tomó la foto |
+
+> *Los datos son una foto tomada unas 14 horas después de abrirse la conversación* (en marzo fue un respaldo tardío). Lo que pasó después de la foto *no aparece: una conversación que se cerró a los 3 días figura sin cierre. **El cierre está censurado por la derecha.*
+>
+> Falta el *22-may* completo (no se guardó ese día) y la v2 tampoco lo tiene.
+
+---
+
+## intervenciones_kam.csv — 6,436 filas (nuevo, punto 5)
+
+Una fila por *toque* registrado en HubSpot por el equipo de retención/KAM, del 01-mar al 31-oct. Un toque puede ser una nota, una llamada, un correo, una reunión o una tarea completada. Sólo trae toques atados a una cuenta del universo. Se quitaron los registros duplicados (el mismo texto dos veces, o la nota automática de una llamada ya registrada).
+
+| Campo | Qué es |
+|---|---|
+| toque_id | Seudónimo del toque (IK-xxxxx) |
+| account_id | Cuenta ligada al toque |
+| fecha_utc | Fecha del toque; en tareas, la de completado |
+| responsable_id | Quién hizo el toque: RS-01 y RS-02 son las 2 personas del equipo de retención/KAM; RS-03 agrupa a *otras personas*: el equipo anterior, que trabajó sobre todo en mar–may, y una persona que entró el 22-oct |
+| rol_responsable_en_fecha | retencion_pre_rebrand (antes del 22-oct-2026) o kam (desde el 22-oct, cuando el equipo se renombró KAMs) |
+| canal_del_toque | nota, llamada, correo, reunión o tarea |
+| accion | Lo que se hizo, una o varias etiquetas separadas por ; (ver abajo). *Clasificada por reglas de texto* |
+| es_correo_plantilla | si si es un correo masivo de plantilla |
+
+Valores de accion:
+
+| Valor | Qué significa | Precisión medida (sobre notas) |
+|---|---|---|
+| pausa | Se ofreció o aplicó pausar la cuenta | 3/4 |
+| extension_dias | Días extra de plan o de prueba | 4/4 |
+| descuento | Descuento, precio especial o pago anticipado con descuento | 6/7 |
+| ajuste_costo | Bajar de plan o quitar add-ons para que no suba el costo | 9/18 |
+| discovery_producto_bug | Se llevó un problema o petición a producto | *3/10* |
+| sesion_acompanamiento | Sesión, capacitación o reunión con el cliente | 10/10 |
+| seguimiento_sin_oferta | Contacto (llamada, correo, «no contesta») sin oferta concreta | *4/10* |
+| otra | Ninguna de las anteriores | 10/10 |
+
+>  *Antes de usarlo:*
+> 1. La acción se infiere del texto con reglas. Medida sobre 73 notas revisadas a mano, la precisión es del *67%. En llamadas y correos **no se midió*. Una llamada sin texto queda como seguimiento_sin_oferta sólo por ser llamada.
+> 2. Las *ofertas concretas son raras*: 181 etiquetas en total (pausa 9, extensión 4, descuento 146, ajuste de costo 22). Lo que domina son sesiones y seguimientos.
+> 3. *Las notas son sólo ~19% de los toques.* La mayor parte del registro son llamadas y correos.
+> 4. *El registro cambia de forma a mitad de año.* Desde julio casi todas las notas cuelgan directo de la cuenta. Antes, una parte se ligaba sólo por el contacto. El *volumen de toques baja* de marzo (1,573) a octubre (335). No lean esa caída como menos retención sin controlar por el cambio de equipo: en marzo–abril trabajaban además 4 personas del equipo anterior (RS-03).
+> 5. *No hay resultado por toque.* Ver resultado_intervencion_por_cuenta.csv.
+
+## resultado_intervencion_por_cuenta.csv — 2,608 filas (nuevo)
+
+Historial de los campos de seguimiento de retención que HubSpot guarda *por cuenta*, no por toque. Hay una fila por cada vez que se escribió el campo.
+
+| Campo | Qué es |
+|---|---|
+| campo | Cuál campo (ver abajo) |
+| valor | Valor escrito. Vacío = se borró |
+| escrito_utc | Cuándo se escribió |
+| origen | Quién lo escribió: CRM_UI (una persona), AUTOMATION_PLATFORM / INTEGRATION (automático) o MERGE_OBJECTS (3 filas, al fusionar dos registros) |
+
+| campo | Qué guarda | Cobertura |
+|---|---|---|
+| cuenta_recuperada | «Resultado de la intervención»: por_health, sin_mejora_no_respuesta, sin_mejora_otros, tras_regreso_OB | *Sólo 35 cuentas del paquete* (37 en todo HubSpot), escrito del 08-sep al 20-oct |
+| resultado_diagnostico | En seguimiento, No contactable, Recuperación, Expansión, Retención, Cancelación… | Feb–13-jul; después se dejó de usar |
+| descuento_aplicado_ | Porcentaje de descuento aplicado | Hasta el 12-may-2026 |
+| riesgo_o_potencial | Estable, Riesgo alto, Potencial de expansión… | Feb–jul |
+| retention_owner, health_owner | Persona asignada a la cuenta (RS-01, RS-02 o RS-03, igual que en intervenciones_kam.csv) y desde cuándo | Todo el periodo / desde el 10-jul |
+
+> Para medir si una intervención funcionó, *no se apoyen en estos campos*: cubren muy pocas cuentas. Crucen los toques con el desenlace (perfil_cuentas.csv) y con la mora y el uso (panel_mensual.csv).
+
+---
+
+## historial_canales_eventos.csv — 50,393 filas (nuevo, punto 8)
+
+Cada vez que un canal (WhatsApp Web, WhatsApp API, Instagram o Facebook) se conectó o desconectó, del 01-mar al 31-oct (UTC). Con estos eventos pueden calcular cuándo se conectó, se desconectó y se reconectó cada cuenta, y cuánto tiempo estuvo conectada.
+
+| Campo | Qué es |
+|---|---|
+| canal | whatsapp_web, whatsapp_api, instagram o facebook |
+| fecha_hora | Momento del evento |
+| evento | conecta, desconecta o conectado_al_inicio (el canal ya estaba conectado el 01-mar; va con fecha 2026-03-01) |
+| fuente | Tabla de origen (referencia técnica) |
+
+> *WhatsApp Web:*
+> - Junio y julio están inflados por reconexiones de segundos, debidas a una migración técnica del 06 al 23-jul y a una limpieza en junio. Para comparar meses, ignoren las desconexiones que se reconectan en menos de 24 h.
+>
+> *WhatsApp API:*
+> - conecta es el *inicio del alta*, no la confirmación de Meta. Entre 10 y 17% de los «conectados» nunca tuvieron tráfico porque el alta no terminó.
+> - desconecta junta todo: lo hace el cliente, soporte, Meta, un cambio de plan o una limpieza.
+> - Dos registros separados por menos de 24 h se cuentan como un solo periodo conectado.
+
+> *Instagram y Facebook* (son las páginas que la cuenta ligó a LeadSales):
+> - *«Conectado» = página ligada, no necesariamente usada.* Al conectar, la cuenta liga todas sus páginas, pero elige sólo una como canal. Por eso no coincide con instagram_conectado / facebook_conectado del perfil, que marcan el canal *elegido*: en 235 cuentas activas con Instagram y 231 con Facebook, el historial termina «conectado» y el perfil dice False. Entre 40 y 60% de las cuentas «conectadas» no tienen tráfico en el mes. Para «uso real», crucen con los mensajes de panel_mensual.csv.
+> - *Faltan desconexiones.* Cuando una cuenta reconecta, el sistema reutiliza el registro anterior y borra la fecha de la desconexión previa. Una desconexión seguida de reconexión puede verse como un periodo conectado sin cortes.
+> - *Hay borrados masivos técnicos que no son conducta del cliente.* El 24-sep, el 29-sep y el 07 y 08-oct se desconectaron páginas en lote por limpiezas internas: 1,031 de las 1,628 desconexiones de la ventana caen en esos 4 días. Excluyan esas fechas o trátenlas aparte.
+> - Dos registros separados por menos de 24 h se cuentan como un solo periodo conectado, igual que en WhatsApp API.
